@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Web-Based Media Recorder</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%230f172a'/><rect x='96' y='136' width='320' height='240' rx='36' fill='%231e293b' stroke='%2338bdf8' stroke-width='20'/><circle cx='256' cy='256' r='54' fill='%23ef4444'/></svg>" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --record: #ef4444;
+      --success: #22c55e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      position: relative;
+      background: var(--panel);
+      border-radius: 14px;
+      padding: 24px;
+      width: 100%;
+      max-width: 700px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .privacy-badge {
+      font-size: 0.75rem;
+      color: var(--success);
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .icon-btn {
+      flex: none;
+      width: auto;
+      min-width: auto;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+
+    .mode-bar {
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .mode-bar label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #020617;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #liveVideo.mirrored { transform: scaleX(-1); }
+    #liveVideo.screen-fit { object-fit: contain; background: #000; }
+    #playbackVideo { display: none; background: #000; object-fit: contain; }
+
+    .placeholder {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 20px;
+    }
+    .placeholder span.icon { font-size: 2.2rem; }
+    .placeholder button {
+      flex: none;
+      background: var(--accent);
+      color: #0f172a;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+    }
+
+    .rec-pill {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 7px;
+    }
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--record);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Settings Overlay */
+    .overlay-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    .overlay-backdrop.open { display: flex; }
+    .overlay-panel {
+      background: var(--panel);
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+    }
+    .overlay-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .overlay-header h2 { margin: 0; font-size: 1.05rem; }
+    .setting-group { margin-bottom: 14px; }
+    .setting-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .setting-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .meter-section { margin-bottom: 16px; }
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    #micMeter {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--success), #eab308, var(--record));
+      transition: width 0.05s linear;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    button, a.btn {
+      flex: 1;
+      min-width: 120px;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-record { background: var(--record); color: #fff; }
+    .btn-stop { background: #f8fafc; color: #0f172a; }
+    .btn-view { background: var(--accent); color: #0f172a; }
+    .btn-live { background: #334155; color: #fff; display: none; }
+    .btn-fs { background: #334155; color: #fff; display: none; }
+    .btn-download {
+      background: var(--success);
+      color: #052e16;
+      display: none;
+    }
+    .status-msg {
+      margin-top: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>Web-Based Media Recorder</h1>
+        <span class="privacy-badge">100% Local</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button id="installBtn" class="icon-btn" style="display:none; color:var(--accent);">Install App</button>
+        <button id="settingsBtn" class="icon-btn">⚙️ Settings</button>
+      </div>
+    </div>
+
+    <div class="mode-bar">
+      <label for="modeSelect">Input Mode:</label>
+      <select id="modeSelect">
+        <option value="av">Camera + Microphone</option>
+        <option value="screen">Desktop / Screen + Microphone</option>
+        <option value="audio">Microphone Only (Audio)</option>
+      </select>
+    </div>
+
+    <div class="viewport">
+      <video id="liveVideo" autoplay playsinline muted></video>
+      <div class="placeholder" id="placeholderBox">
+        <span class="icon" id="placeholderIcon">🎙️</span>
+        <div id="placeholderText">Microphone-Only Mode Active</div>
+        <button id="pickScreenBtn" style="display:none;">Choose Screen / Window</button>
+      </div>
+      <video id="playbackVideo" controls playsinline></video>
+      <div class="rec-pill" id="recPill">
+        <span class="rec-dot"></span>
+        <span id="timerText">00:00</span>
+      </div>
+    </div>
+
+    <div class="meter-section" id="meterSection">
+      <div class="meter-label">
+        <span>Microphone Level</span>
+        <span id="modeLabel">Standard (720p)</span>
+      </div>
+      <div class="meter-track"><div id="micMeter"></div></div>
+    </div>
+
+    <div class="controls">
+      <button id="recBtn" class="btn-record" disabled>Record</button>
+      <button id="stopBtn" class="btn-stop" disabled>Stop</button>
+      <button id="viewBtn" class="btn-view" disabled>View Recording</button>
+      <button id="backToLiveBtn" class="btn-live">Back to Live</button>
+      <button id="fsBtn" class="btn-fs">Fullscreen</button>
+      <a id="downloadLink" class="btn btn-download" download="recording.webm">Download</a>
+    </div>
+
+    <div class="status-msg" id="statusMsg">Requesting permissions...</div>
+
+    <!-- Settings Overlay -->
+    <div class="overlay-backdrop" id="settingsOverlay">
+      <div class="overlay-panel">
+        <div class="overlay-header">
+          <h2>Recording Settings</h2>
+          <button id="closeSettingsBtn" class="icon-btn">Done</button>
+        </div>
+        <div class="setting-group">
+          <label for="qualitySelect">Video Resolution & Bitrate</label>
+          <select id="qualitySelect">
+            <option value="high">High — 1080p (8 Mbps)</option>
+            <option value="standard" selected>Standard — 720p (2.5 Mbps)</option>
+            <option value="low">Data Saver — 480p (1 Mbps)</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="audioQualitySelect">Audio Bitrate</label>
+          <select id="audioQualitySelect">
+            <option value="192000">High — 192 kbps</option>
+            <option value="128000" selected>Standard — 128 kbps</option>
+            <option value="64000">Voice Saver — 64 kbps</option>
+          </select>
+        </div>
+        <div class="setting-group">
+          <label for="cursorSelect">Mouse Cursor (Desktop / Screen Mode)</label>
+          <select id="cursorSelect">
+            <option value="always" selected>Always Visible</option>
+            <option value="motion">Visible Only When Moving</option>
+            <option value="never">Hidden</option>
+          </select>
+          <div class="setting-note">
+            Controls whether the mouse pointer appears in screen recordings (supported in Chromium browsers; some OS window managers may override).
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    const QUALITY_PRESETS = {
+      high:     { label: 'High (1080p)',      width: 1920, height: 1080, vBps: 8000000 },
+      standard: { label: 'Standard (720p)',   width: 1280, height: 720,  vBps: 2500000 },
+      low:      { label: 'Data Saver (480p)', width: 854,  height: 480,  vBps: 1000000 }
+    };
+
+    const modeSelect = document.getElementById('modeSelect');
+    const qualitySelect = document.getElementById('qualitySelect');
+    const audioQualitySelect = document.getElementById('audioQualitySelect');
+    const cursorSelect = document.getElementById('cursorSelect');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const settingsOverlay = document.getElementById('settingsOverlay');
+
+    const liveVideo = document.getElementById('liveVideo');
+    const placeholderBox = document.getElementById('placeholderBox');
+    const placeholderIcon = document.getElementById('placeholderIcon');
+    const placeholderText = document.getElementById('placeholderText');
+    const pickScreenBtn = document.getElementById('pickScreenBtn');
+    const playbackVideo = document.getElementById('playbackVideo');
+    const recPill = document.getElementById('recPill');
+    const timerText = document.getElementById('timerText');
+    const micMeter = document.getElementById('micMeter');
+    const meterSection = document.getElementById('meterSection');
+    const modeLabel = document.getElementById('modeLabel');
+    const recBtn = document.getElementById('recBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const viewBtn = document.getElementById('viewBtn');
+    const backToLiveBtn = document.getElementById('backToLiveBtn');
+    const fsBtn = document.getElementById('fsBtn');
+    const downloadLink = document.getElementById('downloadLink');
+    const statusMsg = document.getElementById('statusMsg');
+
+    let combinedStream = null;
+    let rawStreams = [];
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordingUrl = null;
+    let timerInterval = null;
+    let meterAnimId = null;
+    let audioCtx = null;
+    let startTime = 0;
+    let hasVideoTrack = false;
+
+    settingsBtn.addEventListener('click', () => settingsOverlay.classList.add('open'));
+    closeSettingsBtn.addEventListener('click', () => settingsOverlay.classList.remove('open'));
+    settingsOverlay.addEventListener('click', (e) => {
+      if (e.target === settingsOverlay) settingsOverlay.classList.remove('open');
+    });
+
+    qualitySelect.addEventListener('change', () => {
+      updateQualityBadge();
+      if (modeSelect.value === 'av') initDevices();
+    });
+
+    // Apply cursor constraint dynamically if screen share is already active
+    cursorSelect.addEventListener('change', async () => {
+      if (modeSelect.value === 'screen' && combinedStream) {
+        const videoTrack = combinedStream.getVideoTracks()[0];
+        if (videoTrack && videoTrack.applyConstraints) {
+          try {
+            await videoTrack.applyConstraints({ cursor: cursorSelect.value });
+          } catch (err) {
+            console.warn('Cursor constraint update ignored by browser:', err);
+          }
+        }
+      }
+    });
+
+    function updateQualityBadge() {
+      const preset = QUALITY_PRESETS[qualitySelect.value];
+      modeLabel.textContent = modeSelect.value === 'audio'
+        ? `Audio (${Math.round(Number(audioQualitySelect.value) / 1000)} kbps)`
+        : preset.label;
+    }
+
+    audioQualitySelect.addEventListener('change', updateQualityBadge);
+
+    function stopCurrentStreams() {
+      if (meterAnimId) cancelAnimationFrame(meterAnimId);
+      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+      rawStreams.forEach(s => s.getTracks().forEach(t => t.stop()));
+      rawStreams = [];
+      combinedStream = null;
+      liveVideo.srcObject = null;
+      micMeter.style.width = '0%';
+    }
+
+    async function initDevices() {
+      stopCurrentStreams();
+      recBtn.disabled = true;
+      const mode = modeSelect.value;
+      const preset = QUALITY_PRESETS[qualitySelect.value];
+      updateQualityBadge();
+
+      try {
+        if (mode === 'screen') {
+          const screenStream = await navigator.mediaDevices.getDisplayMedia({
+            video: {
+              width: { ideal: preset.width },
+              height: { ideal: preset.height },
+              frameRate: { ideal: 30 },
+              cursor: cursorSelect.value
+            },
+            audio: true
+          });
+          rawStreams.push(screenStream);
+
+          let micStream = null;
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            rawStreams.push(micStream);
+          } catch (micErr) {
+            console.warn('Mic unavailable for screen capture:', micErr);
+          }
+
+          const tracks = [...screenStream.getVideoTracks()];
+          if (micStream) tracks.push(...micStream.getAudioTracks());
+          else if (screenStream.getAudioTracks().length) tracks.push(...screenStream.getAudioTracks());
+
+          combinedStream = new MediaStream(tracks);
+
+          screenStream.getVideoTracks()[0].addEventListener('ended', () => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+              stopBtn.click();
+            } else {
+              stopCurrentStreams();
+              recBtn.disabled = true;
+              showScreenPrompt();
+              statusMsg.textContent = 'Screen sharing ended. Click "Choose Screen / Window" to pick again.';
+            }
+          });
+
+        } else if (mode === 'av') {
+          try {
+            const avStream = await navigator.mediaDevices.getUserMedia({
+              video: { width: { ideal: preset.width }, height: { ideal: preset.height } },
+              audio: true
+            });
+            rawStreams.push(avStream);
+            combinedStream = avStream;
+          } catch (camErr) {
+            modeSelect.value = 'audio';
+            updateQualityBadge();
+            const audioStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+            rawStreams.push(audioStream);
+            combinedStream = audioStream;
+            statusMsg.textContent = 'No camera detected—switched automatically to Microphone Only.';
+          }
+
+        } else {
+          const audioStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+          rawStreams.push(audioStream);
+          combinedStream = audioStream;
+        }
+
+        hasVideoTrack = combinedStream.getVideoTracks().length > 0;
+        switchToLiveView();
+        recBtn.disabled = false;
+
+        if (hasVideoTrack) {
+          liveVideo.srcObject = combinedStream;
+          liveVideo.classList.toggle('mirrored', modeSelect.value === 'av');
+          liveVideo.classList.toggle('screen-fit', modeSelect.value === 'screen');
+          statusMsg.textContent = modeSelect.value === 'screen'
+            ? 'Screen & mic ready. Click Record when ready.'
+            : 'Camera & mic ready. All data stays locally in your browser.';
+        } else if (!statusMsg.textContent.includes('automatically')) {
+          statusMsg.textContent = 'Microphone ready (audio-only mode). All data stays locally in your browser.';
+        }
+
+        if (combinedStream.getAudioTracks().length > 0) {
+          setupMicMeter(combinedStream);
+        }
+      } catch (err) {
+        if (mode === 'screen') {
+          showScreenPrompt();
+          statusMsg.textContent = 'Screen selection canceled. Click "Choose Screen / Window" to try again.';
+        } else {
+          statusMsg.textContent = 'Access denied or unavailable: ' + err.message;
+        }
+      }
+    }
+
+    function showScreenPrompt() {
+      liveVideo.style.display = 'none';
+      placeholderBox.style.display = 'flex';
+      placeholderIcon.textContent = '🖥️';
+      placeholderText.textContent = 'Select a screen, window, or browser tab to preview';
+      pickScreenBtn.style.display = 'inline-block';
+    }
+
+    function setupMicMeter(stream) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      function tick() {
+        analyser.getByteFrequencyData(data);
+        const avg = data.reduce((sum, val) => sum + val, 0) / data.length;
+        micMeter.style.width = Math.min(100, (avg / 110) * 100) + '%';
+        meterAnimId = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    modeSelect.addEventListener('change', initDevices);
+    pickScreenBtn.addEventListener('click', initDevices);
+
+    recBtn.addEventListener('click', () => {
+      if (!combinedStream) return;
+      switchToLiveView();
+      recordedChunks = [];
+
+      if (recordingUrl) {
+        URL.revokeObjectURL(recordingUrl);
+        recordingUrl = null;
+      }
+
+      const preset = QUALITY_PRESETS[qualitySelect.value];
+      const audioBps = Number(audioQualitySelect.value);
+
+      const mimeTypes = hasVideoTrack
+        ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
+        : ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+
+      const supportedType = mimeTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
+      const recorderOptions = { audioBitsPerSecond: audioBps };
+      if (hasVideoTrack) recorderOptions.videoBitsPerSecond = preset.vBps;
+      if (supportedType) recorderOptions.mimeType = supportedType;
+
+      try {
+        mediaRecorder = new MediaRecorder(combinedStream, recorderOptions);
+      } catch (e) {
+        mediaRecorder = new MediaRecorder(combinedStream);
+      }
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        const fallbackMime = hasVideoTrack ? 'video/webm' : 'audio/webm';
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || fallbackMime });
+        recordingUrl = URL.createObjectURL(blob);
+
+        const isMp4 = blob.type.includes('mp4');
+        const ext = isMp4 ? (hasVideoTrack ? 'mp4' : 'm4a') : 'webm';
+        const prefix = modeSelect.value === 'screen' ? 'screen' : hasVideoTrack ? 'video' : 'audio';
+        const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+
+        downloadLink.href = recordingUrl;
+        downloadLink.download = `${prefix}-${stamp}.${ext}`;
+        downloadLink.textContent = hasVideoTrack ? 'Download Video' : 'Download Audio';
+        downloadLink.style.display = 'inline-block';
+
+        viewBtn.textContent = hasVideoTrack ? 'View Recording' : 'Play Recording';
+        viewBtn.disabled = false;
+        modeSelect.disabled = false;
+        settingsBtn.disabled = false;
+        statusMsg.textContent = 'Saved locally. Click "' + viewBtn.textContent + '" to review or download.';
+      };
+
+      mediaRecorder.start();
+      modeSelect.disabled = true;
+      settingsBtn.disabled = true;
+
+      startTime = Date.now();
+      recPill.style.display = 'flex';
+      timerText.textContent = '00:00';
+      timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+        const secs = String(elapsed % 60).padStart(2, '0');
+        timerText.textContent = `${mins}:${secs}`;
+      }, 500);
+
+      recBtn.disabled = true;
+      stopBtn.disabled = false;
+      viewBtn.disabled = true;
+      fsBtn.style.display = 'none';
+      downloadLink.style.display = 'none';
+      statusMsg.textContent = 'Recording in progress...';
+    });
+
+    stopBtn.addEventListener('click', () => {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+      clearInterval(timerInterval);
+      recPill.style.display = 'none';
+      recBtn.disabled = false;
+      stopBtn.disabled = true;
+    });
+
+    viewBtn.addEventListener('click', () => {
+      if (!recordingUrl) return;
+      liveVideo.style.display = 'none';
+      placeholderBox.style.display = 'none';
+      meterSection.style.visibility = 'hidden';
+
+      playbackVideo.src = recordingUrl;
+      playbackVideo.style.display = 'block';
+      playbackVideo.play();
+
+      viewBtn.style.display = 'none';
+      backToLiveBtn.style.display = 'inline-block';
+      if (hasVideoTrack) fsBtn.style.display = 'inline-block';
+      statusMsg.textContent = 'Playing recorded clip.';
+    });
+
+    fsBtn.addEventListener('click', () => {
+      if (playbackVideo.requestFullscreen) {
+        playbackVideo.requestFullscreen();
+      } else if (playbackVideo.webkitEnterFullscreen) {
+        playbackVideo.webkitEnterFullscreen();
+      }
+    });
+
+    function switchToLiveView() {
+      playbackVideo.pause();
+      playbackVideo.style.display = 'none';
+      playbackVideo.removeAttribute('src');
+      pickScreenBtn.style.display = 'none';
+      fsBtn.style.display = 'none';
+
+      if (hasVideoTrack) {
+        liveVideo.style.display = 'block';
+        placeholderBox.style.display = 'none';
+      } else {
+        liveVideo.style.display = 'none';
+        placeholderBox.style.display = 'flex';
+        placeholderIcon.textContent = '🎙️';
+        placeholderText.textContent = 'Microphone-Only Mode Active';
+      }
+
+      updateQualityBadge();
+      meterSection.style.visibility = 'visible';
+      backToLiveBtn.style.display = 'none';
+      viewBtn.style.display = 'inline-block';
+    }
+
+    backToLiveBtn.addEventListener('click', () => {
+      switchToLiveView();
+      statusMsg.textContent = 'Live input active.';
+    });
+
+    initDevices();
+  </script>
+</body>
+</html>
