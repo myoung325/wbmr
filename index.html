@@ -346,11 +346,10 @@
           <label for="cursorSelect">Mouse Cursor (Desktop / Screen Mode)</label>
           <select id="cursorSelect">
             <option value="always" selected>Always Visible</option>
-            <option value="motion">Visible Only When Moving</option>
             <option value="never">Hidden</option>
           </select>
           <div class="setting-note">
-            Controls whether the mouse pointer appears in screen recordings (supported in Chromium browsers; some OS window managers may override).
+            Applies when starting a screen share. Some OS window managers or browsers may still show the cursor when capturing a single window.
           </div>
         </div>
       </div>
@@ -432,17 +431,12 @@
       if (modeSelect.value === 'av') initDevices();
     });
 
-    // Apply cursor constraint dynamically if screen share is already active
-    cursorSelect.addEventListener('change', async () => {
+    cursorSelect.addEventListener('change', () => {
       if (modeSelect.value === 'screen' && combinedStream) {
-        const videoTrack = combinedStream.getVideoTracks()[0];
-        if (videoTrack && videoTrack.applyConstraints) {
-          try {
-            await videoTrack.applyConstraints({ cursor: cursorSelect.value });
-          } catch (err) {
-            console.warn('Cursor constraint update ignored by browser:', err);
-          }
-        }
+        statusMsg.textContent = 'Cursor setting updated—click "Choose Screen / Window" or re-select Desktop mode to apply.';
+        showScreenPrompt();
+        stopCurrentStreams();
+        recBtn.disabled = true;
       }
     });
 
