@@ -1,0 +1,17 @@
+{
+  "name": "Web-Based Media Recorder",
+  "short_name": "Media Recorder",
+  "description": "100% local client-side camera, screen, and microphone recorder.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='%230f172a'/><rect x='96' y='136' width='320' height='240' rx='36' fill='%231e293b' stroke='%2338bdf8' stroke-width='20'/><circle cx='256' cy='256' r='54' fill='%23ef4444'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
