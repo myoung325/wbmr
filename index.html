@@ -192,7 +192,7 @@
     .setting-note {
       font-size: 0.78rem;
       color: var(--muted);
-      margin-top: 6px;
+      margin-top: 8px;
       line-height: 1.4;
     }
 
@@ -361,29 +361,22 @@
           <button id="closeSettingsBtn" class="icon-btn">Done</button>
         </div>
         <div class="setting-group">
-          <label for="qualitySelect">Video Resolution & Bitrate</label>
+          <label for="qualitySelect">Video Resolution &amp; Bitrate</label>
           <select id="qualitySelect">
             <option value="high">High — 1080p (8 Mbps)</option>
             <option value="standard" selected>Standard — 720p (2.5 Mbps)</option>
             <option value="low">Data Saver — 480p (1 Mbps)</option>
           </select>
         </div>
-        <div class="setting-group">
+        <div class="setting-group" style="margin-bottom:0;">
           <label for="audioQualitySelect">Audio Bitrate</label>
           <select id="audioQualitySelect">
             <option value="192000">High — 192 kbps</option>
             <option value="128000" selected>Standard — 128 kbps</option>
             <option value="64000">Voice Saver — 64 kbps</option>
           </select>
-        </div>
-        <div class="setting-group">
-          <label for="cursorSelect">Mouse Cursor (Desktop / Screen Mode)</label>
-          <select id="cursorSelect">
-            <option value="always" selected>Always Visible</option>
-            <option value="never">Hidden</option>
-          </select>
           <div class="setting-note">
-            Applies when starting a screen share. Some OS window managers or browsers may still show the cursor when capturing a single window.
+            Higher bitrates produce sharper screen text and smoother motion, with larger local file sizes.
           </div>
         </div>
       </div>
@@ -453,7 +446,6 @@
     const modeSelect = document.getElementById('modeSelect');
     const qualitySelect = document.getElementById('qualitySelect');
     const audioQualitySelect = document.getElementById('audioQualitySelect');
-    const cursorSelect = document.getElementById('cursorSelect');
     const settingsBtn = document.getElementById('settingsBtn');
     const closeSettingsBtn = document.getElementById('closeSettingsBtn');
     const settingsOverlay = document.getElementById('settingsOverlay');
@@ -516,15 +508,6 @@
       if (modeSelect.value === 'av') initDevices();
     });
 
-    cursorSelect.addEventListener('change', () => {
-      if (modeSelect.value === 'screen' && combinedStream) {
-        statusMsg.textContent = 'Cursor setting updated—click "Choose Screen / Window" or re-select Desktop mode to apply.';
-        showScreenPrompt();
-        stopCurrentStreams();
-        recBtn.disabled = true;
-      }
-    });
-
     function updateQualityBadge() {
       const preset = QUALITY_PRESETS[qualitySelect.value];
       modeLabel.textContent = modeSelect.value === 'audio'
@@ -557,8 +540,7 @@
             video: {
               width: { ideal: preset.width },
               height: { ideal: preset.height },
-              frameRate: { ideal: 30 },
-              cursor: cursorSelect.value
+              frameRate: { ideal: 30 }
             },
             audio: true
           });
