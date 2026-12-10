@@ -16,6 +16,7 @@
       --accent: #38bdf8;
       --record: #ef4444;
       --success: #22c55e;
+      --warn: #f59e0b;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -99,6 +100,10 @@
       align-items: center;
       justify-content: center;
     }
+    .viewport.audio-playback {
+      flex-direction: column;
+      justify-content: flex-end;
+    }
     video {
       width: 100%;
       height: 100%;
@@ -108,6 +113,77 @@
     #liveVideo.mirrored { transform: scaleX(-1); }
     #liveVideo.screen-fit { object-fit: contain; background: #000; }
     #playbackVideo { display: none; background: #000; object-fit: contain; }
+    #playbackVideo.audio-mode {
+      height: 54px;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+    }
+    #waveformCanvas {
+      display: none;
+      width: 100%;
+      height: calc(100% - 54px);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* Waveform Zoom & Follow Toolbar */
+    .zoom-toolbar {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 4px 6px;
+      z-index: 5;
+    }
+    .zoom-toolbar button {
+      flex: none;
+      min-width: 28px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      background: #1e293b;
+      color: var(--text);
+      border-radius: 5px;
+    }
+    .zoom-toolbar button:hover:not(:disabled) {
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .zoom-toolbar button.active-toggle {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+    }
+    .zoom-level-badge {
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 600;
+      min-width: 34px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .file-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: none;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      color: var(--muted);
+      font-size: 0.76rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      max-width: 45%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 5;
+    }
 
     .placeholder {
       display: none;
@@ -153,7 +229,7 @@
       50% { opacity: 0.25; }
     }
 
-    /* Overlays (Settings & About) */
+    /* Overlays (Settings, About, Unsaved Warning) */
     .overlay-backdrop {
       position: absolute;
       inset: 0;
@@ -194,6 +270,33 @@
       color: var(--muted);
       margin-top: 8px;
       line-height: 1.4;
+    }
+
+    /* Warning Callout */
+    .warn-callout {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #fef3c7;
+    }
+    .warn-callout strong {
+      color: var(--warn);
+      display: block;
+      margin-bottom: 4px;
+    }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .modal-actions button {
+      min-width: 100px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
     }
 
     /* About Modal Content */
@@ -263,6 +366,60 @@
       transition: width 0.05s linear;
     }
 
+    /* Inline Save / Filename Bar */
+    .save-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .save-bar label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .filename-wrap {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      min-width: 190px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 7px;
+      padding: 0 10px;
+    }
+    .filename-wrap:focus-within {
+      border-color: var(--accent);
+    }
+    .filename-wrap input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 0.88rem;
+      padding: 8px 0;
+      outline: none;
+    }
+    .file-ext-badge {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding-left: 4px;
+      user-select: none;
+    }
+    .save-bar a.btn-download {
+      flex: none;
+      min-width: 135px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      display: inline-block;
+    }
+
     .controls {
       display: flex;
       flex-wrap: wrap;
@@ -270,7 +427,7 @@
     }
     button, a.btn {
       flex: 1;
-      min-width: 120px;
+      min-width: 110px;
       padding: 11px 12px;
       border-radius: 8px;
       border: none;
@@ -285,12 +442,13 @@
     .btn-record { background: var(--record); color: #fff; }
     .btn-stop { background: #f8fafc; color: #0f172a; }
     .btn-view { background: var(--accent); color: #0f172a; }
+    .btn-load { background: #334155; color: #f8fafc; }
     .btn-live { background: #334155; color: #fff; display: none; }
     .btn-fs { background: #334155; color: #fff; display: none; }
+    .btn-save { background: var(--success); color: #052e16; }
     .btn-download {
       background: var(--success);
       color: #052e16;
-      display: none;
     }
     .status-msg {
       margin-top: 12px;
@@ -320,13 +478,22 @@
       </select>
     </div>
 
-    <div class="viewport">
+    <div class="viewport" id="viewport">
       <video id="liveVideo" autoplay playsinline muted></video>
       <div class="placeholder" id="placeholderBox">
         <span class="icon" id="placeholderIcon">🎙️</span>
         <div id="placeholderText">Microphone-Only Mode Active</div>
         <button id="pickScreenBtn" style="display:none;">Choose Screen / Window</button>
       </div>
+      <div class="file-badge" id="fileBadge"></div>
+      <div class="zoom-toolbar" id="zoomToolbar">
+        <button id="centerFollowBtn" class="active-toggle" title="Keep playhead centered when zoomed">Center</button>
+        <button id="zoomOutBtn" title="Zoom Out">−</button>
+        <span class="zoom-level-badge" id="zoomLevelText">1x</span>
+        <button id="zoomInBtn" title="Zoom In">+</button>
+        <button id="zoomResetBtn" title="Reset Zoom">Fit</button>
+      </div>
+      <canvas id="waveformCanvas"></canvas>
       <video id="playbackVideo" controls playsinline></video>
       <div class="rec-pill" id="recPill">
         <span class="rec-dot"></span>
@@ -342,16 +509,45 @@
       <div class="meter-track"><div id="micMeter"></div></div>
     </div>
 
+    <!-- Inline Filename & Download Bar -->
+    <div class="save-bar" id="saveBar">
+      <label for="filenameInput">File Name:</label>
+      <div class="filename-wrap">
+        <input type="text" id="filenameInput" spellcheck="false" autocomplete="off" />
+        <span class="file-ext-badge" id="fileExtBadge">.webm</span>
+      </div>
+      <a id="downloadLink" class="btn btn-download" download="recording.webm">Download</a>
+    </div>
+
     <div class="controls">
       <button id="recBtn" class="btn-record" disabled>Record</button>
       <button id="stopBtn" class="btn-stop" disabled>Stop</button>
       <button id="viewBtn" class="btn-view" disabled>View Recording</button>
+      <button id="loadMediaBtn" class="btn-load" title="Open an existing audio or video file from your device">Load</button>
+      <input type="file" id="mediaFileInput" accept="audio/*,video/*" style="display:none;" />
       <button id="backToLiveBtn" class="btn-live">Back to Live</button>
       <button id="fsBtn" class="btn-fs">Fullscreen</button>
-      <a id="downloadLink" class="btn btn-download" download="recording.webm">Download</a>
     </div>
 
     <div class="status-msg" id="statusMsg">Requesting permissions...</div>
+
+    <!-- Unsaved Recording Warning Overlay -->
+    <div class="overlay-backdrop" id="unsavedOverlay">
+      <div class="overlay-panel">
+        <div class="overlay-header">
+          <h2>Unsaved Recording</h2>
+          <button id="closeUnsavedBtn" class="icon-btn">Cancel</button>
+        </div>
+        <div class="warn-callout">
+          <strong>Your last recording hasn't been downloaded yet.</strong>
+          <span id="unsavedWarnDetail">Continuing will permanently erase the previous clip from browser memory.</span>
+        </div>
+        <div class="modal-actions">
+          <button id="saveBeforeActionBtn" class="btn-save">Download First</button>
+          <button id="discardAndProceedBtn" class="btn-record">Discard &amp; Record</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Settings Overlay -->
     <div class="overlay-backdrop" id="settingsOverlay">
@@ -392,7 +588,7 @@
 
         <div class="privacy-callout">
           <strong>100% Local &amp; Private • Zero Uploads</strong>
-          All audio, video, and screen recordings are processed and stored strictly in your browser's local memory until you download them or close the tab. No servers, cloud storage, accounts, or tracking cookies are used.
+          All audio, video, and screen recordings (and any local media files opened for playback) are processed strictly in your browser's local memory. No servers, cloud storage, accounts, or tracking cookies are used.
         </div>
 
         <p class="about-text">
@@ -443,6 +639,8 @@
       low:      { label: 'Data Saver (480p)', width: 854,  height: 480,  vBps: 1000000 }
     };
 
+    const ZOOM_LEVELS = [1, 2, 4, 8, 16];
+
     const modeSelect = document.getElementById('modeSelect');
     const qualitySelect = document.getElementById('qualitySelect');
     const audioQualitySelect = document.getElementById('audioQualitySelect');
@@ -453,23 +651,46 @@
     const closeAboutBtn = document.getElementById('closeAboutBtn');
     const aboutOverlay = document.getElementById('aboutOverlay');
 
+    const unsavedOverlay = document.getElementById('unsavedOverlay');
+    const unsavedWarnDetail = document.getElementById('unsavedWarnDetail');
+    const closeUnsavedBtn = document.getElementById('closeUnsavedBtn');
+    const saveBeforeActionBtn = document.getElementById('saveBeforeActionBtn');
+    const discardAndProceedBtn = document.getElementById('discardAndProceedBtn');
+
+    const viewport = document.getElementById('viewport');
     const liveVideo = document.getElementById('liveVideo');
     const placeholderBox = document.getElementById('placeholderBox');
     const placeholderIcon = document.getElementById('placeholderIcon');
     const placeholderText = document.getElementById('placeholderText');
     const pickScreenBtn = document.getElementById('pickScreenBtn');
+    const fileBadge = document.getElementById('fileBadge');
+    const waveformCanvas = document.getElementById('waveformCanvas');
+    const zoomToolbar = document.getElementById('zoomToolbar');
+    const centerFollowBtn = document.getElementById('centerFollowBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomResetBtn = document.getElementById('zoomResetBtn');
+    const zoomLevelText = document.getElementById('zoomLevelText');
+
     const playbackVideo = document.getElementById('playbackVideo');
     const recPill = document.getElementById('recPill');
     const timerText = document.getElementById('timerText');
     const micMeter = document.getElementById('micMeter');
     const meterSection = document.getElementById('meterSection');
     const modeLabel = document.getElementById('modeLabel');
+
+    const saveBar = document.getElementById('saveBar');
+    const filenameInput = document.getElementById('filenameInput');
+    const fileExtBadge = document.getElementById('fileExtBadge');
+    const downloadLink = document.getElementById('downloadLink');
+
     const recBtn = document.getElementById('recBtn');
     const stopBtn = document.getElementById('stopBtn');
     const viewBtn = document.getElementById('viewBtn');
+    const loadMediaBtn = document.getElementById('loadMediaBtn');
+    const mediaFileInput = document.getElementById('mediaFileInput');
     const backToLiveBtn = document.getElementById('backToLiveBtn');
     const fsBtn = document.getElementById('fsBtn');
-    const downloadLink = document.getElementById('downloadLink');
     const statusMsg = document.getElementById('statusMsg');
 
     let combinedStream = null;
@@ -477,13 +698,78 @@
     let mediaRecorder = null;
     let recordedChunks = [];
     let recordingUrl = null;
+    let currentFileExt = 'webm';
+    let defaultFileBaseName = '';
+    let hasUnsavedRecording = false;
+    let pendingDestructiveAction = null; // 'record' | 'load'
+    let playbackIsAudioOnly = false;
+    let externalFileName = '';
     let timerInterval = null;
     let meterAnimId = null;
+    let waveformAnimId = null;
+    let decodedAudioBuffer = null;
+    let waveformGlobalMax = 0.01;
+    let zoomIndex = 0;
+    let viewOffsetRatio = 0;
+    let centerPlayhead = true;
+    let isDraggingWaveform = false;
+    let dragStartX = 0;
+    let dragStartOffset = 0;
+    let didDragMove = false;
     let audioCtx = null;
     let startTime = 0;
     let hasVideoTrack = false;
 
-    // Modal handlers (Settings & About)
+    // Local timestamp helper: YYYY-MM-DD-HH-MM-SS
+    function getLocalTimestamp() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+    }
+
+    function sanitizeFilename(raw) {
+      const cleaned = raw
+        .trim()
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, '-')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+      return cleaned || defaultFileBaseName || `recording-${getLocalTimestamp()}`;
+    }
+
+    function syncDownloadFilename() {
+      const safeBase = sanitizeFilename(filenameInput.value);
+      downloadLink.download = `${safeBase}.${currentFileExt}`;
+    }
+
+    filenameInput.addEventListener('input', syncDownloadFilename);
+    filenameInput.addEventListener('blur', () => {
+      filenameInput.value = sanitizeFilename(filenameInput.value);
+      syncDownloadFilename();
+    });
+
+    // Warn before closing/reloading tab if a recording hasn't been downloaded
+    window.addEventListener('beforeunload', (e) => {
+      if (hasUnsavedRecording) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    function openUnsavedPrompt(actionType) {
+      pendingDestructiveAction = actionType;
+      if (actionType === 'load') {
+        unsavedWarnDetail.textContent = 'Loading an external file will permanently erase the previous recording from browser memory.';
+        discardAndProceedBtn.textContent = 'Discard & Load';
+      } else {
+        unsavedWarnDetail.textContent = 'Starting a new recording will permanently erase the previous clip from browser memory.';
+        discardAndProceedBtn.textContent = 'Discard & Record';
+      }
+      unsavedOverlay.classList.add('open');
+    }
+
+    // Modal handlers (Settings, About, Unsaved Warning)
     settingsBtn.addEventListener('click', () => settingsOverlay.classList.add('open'));
     closeSettingsBtn.addEventListener('click', () => settingsOverlay.classList.remove('open'));
     settingsOverlay.addEventListener('click', (e) => {
@@ -496,10 +782,52 @@
       if (e.target === aboutOverlay) aboutOverlay.classList.remove('open');
     });
 
+    closeUnsavedBtn.addEventListener('click', () => {
+      pendingDestructiveAction = null;
+      unsavedOverlay.classList.remove('open');
+    });
+    unsavedOverlay.addEventListener('click', (e) => {
+      if (e.target === unsavedOverlay) {
+        pendingDestructiveAction = null;
+        unsavedOverlay.classList.remove('open');
+      }
+    });
+
+    saveBeforeActionBtn.addEventListener('click', () => {
+      syncDownloadFilename();
+      downloadLink.click();
+      hasUnsavedRecording = false;
+      const action = pendingDestructiveAction;
+      pendingDestructiveAction = null;
+      unsavedOverlay.classList.remove('open');
+      statusMsg.textContent = action === 'load'
+        ? 'Recording downloaded. Click Load again to choose a file.'
+        : 'Recording downloaded. Click Record whenever you are ready.';
+    });
+
+    discardAndProceedBtn.addEventListener('click', () => {
+      const action = pendingDestructiveAction;
+      pendingDestructiveAction = null;
+      hasUnsavedRecording = false;
+      unsavedOverlay.classList.remove('open');
+      if (action === 'load') {
+        mediaFileInput.click();
+      } else {
+        startNewRecording();
+      }
+    });
+
+    downloadLink.addEventListener('click', () => {
+      syncDownloadFilename();
+      hasUnsavedRecording = false;
+    });
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         settingsOverlay.classList.remove('open');
         aboutOverlay.classList.remove('open');
+        unsavedOverlay.classList.remove('open');
+        pendingDestructiveAction = null;
       }
     });
 
@@ -647,13 +975,287 @@
       tick();
     }
 
+    // Audio Waveform Decoder & Zoomable 1px-Bar Renderer
+    async function decodeAudioForWaveform(blob) {
+      decodedAudioBuffer = null;
+      waveformGlobalMax = 0.01;
+      zoomIndex = 0;
+      viewOffsetRatio = 0;
+      updateZoomUI();
+
+      try {
+        const arrayBuffer = await blob.arrayBuffer();
+        const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+        decodedAudioBuffer = await tempCtx.decodeAudioData(arrayBuffer);
+
+        const rawData = decodedAudioBuffer.getChannelData(0);
+        const sampleSteps = 280;
+        const stepSize = Math.max(1, Math.floor(rawData.length / sampleSteps));
+        for (let i = 0; i < sampleSteps; i++) {
+          let sum = 0;
+          const start = i * stepSize;
+          for (let j = 0; j < stepSize && start + j < rawData.length; j++) {
+            sum += Math.abs(rawData[start + j]);
+          }
+          const avg = sum / stepSize;
+          if (avg > waveformGlobalMax) waveformGlobalMax = avg;
+        }
+        await tempCtx.close();
+      } catch (err) {
+        console.warn('Could not decode audio waveform:', err);
+      }
+    }
+
+    function updateZoomUI() {
+      const zoom = ZOOM_LEVELS[zoomIndex];
+      zoomLevelText.textContent = `${zoom}x`;
+      zoomOutBtn.disabled = zoomIndex === 0;
+      zoomInBtn.disabled = zoomIndex === ZOOM_LEVELS.length - 1;
+      zoomResetBtn.disabled = zoomIndex === 0;
+      centerFollowBtn.classList.toggle('active-toggle', centerPlayhead);
+      waveformCanvas.style.cursor = zoom > 1 ? (isDraggingWaveform ? 'grabbing' : 'grab') : 'pointer';
+    }
+
+    centerFollowBtn.addEventListener('click', () => {
+      centerPlayhead = !centerPlayhead;
+      updateZoomUI();
+      drawWaveform();
+    });
+
+    function setZoomLevel(newIndex) {
+      const clamped = Math.max(0, Math.min(ZOOM_LEVELS.length - 1, newIndex));
+      if (clamped === zoomIndex) return;
+
+      const oldZoom = ZOOM_LEVELS[zoomIndex];
+      const newZoom = ZOOM_LEVELS[clamped];
+      const duration = playbackVideo.duration && isFinite(playbackVideo.duration) ? playbackVideo.duration : 1;
+      const playRatio = Math.min(1, Math.max(0, playbackVideo.currentTime / duration));
+
+      const oldSpan = 1 / oldZoom;
+      const newSpan = 1 / newZoom;
+      const anchor = centerPlayhead
+        ? playRatio
+        : (playRatio >= viewOffsetRatio && playRatio <= viewOffsetRatio + oldSpan)
+          ? playRatio
+          : viewOffsetRatio + oldSpan / 2;
+
+      zoomIndex = clamped;
+      viewOffsetRatio = Math.max(0, Math.min(1 - newSpan, anchor - newSpan / 2));
+      updateZoomUI();
+      drawWaveform();
+    }
+
+    zoomInBtn.addEventListener('click', () => setZoomLevel(zoomIndex + 1));
+    zoomOutBtn.addEventListener('click', () => setZoomLevel(zoomIndex - 1));
+    zoomResetBtn.addEventListener('click', () => setZoomLevel(0));
+
+    waveformCanvas.addEventListener('wheel', (e) => {
+      if (waveformCanvas.style.display === 'none') return;
+      e.preventDefault();
+      if (e.deltaY < 0) setZoomLevel(zoomIndex + 1);
+      else if (e.deltaY > 0) setZoomLevel(zoomIndex - 1);
+    }, { passive: false });
+
+    function drawWaveform() {
+      if (waveformCanvas.style.display === 'none' || !decodedAudioBuffer) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = waveformCanvas.getBoundingClientRect();
+      waveformCanvas.width = rect.width * dpr;
+      waveformCanvas.height = rect.height * dpr;
+
+      const ctx = waveformCanvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const zoom = ZOOM_LEVELS[zoomIndex];
+      const span = 1 / zoom;
+      const duration = playbackVideo.duration && isFinite(playbackVideo.duration)
+        ? playbackVideo.duration
+        : decodedAudioBuffer.duration || 1;
+      const playRatio = Math.min(1, Math.max(0, playbackVideo.currentTime / duration));
+
+      if (zoom > 1 && !isDraggingWaveform) {
+        if (centerPlayhead) {
+          viewOffsetRatio = Math.max(0, Math.min(1 - span, playRatio - span / 2));
+        } else if (!playbackVideo.paused && (playRatio < viewOffsetRatio || playRatio > viewOffsetRatio + span)) {
+          viewOffsetRatio = Math.max(0, Math.min(1 - span, playRatio - span * 0.2));
+        }
+      }
+
+      const rawData = decodedAudioBuffer.getChannelData(0);
+      const totalSamples = rawData.length;
+
+      // 1px wide bars with 1px gap (2px pitch) locked to fixed sample-grid indices to eliminate shimmer
+      const barPitch = 2; // 1px bar + 1px gap
+      const visibleBars = Math.max(1, Math.floor(rect.width / barPitch));
+      const totalBarsAtZoom = Math.max(1, Math.round(visibleBars * zoom));
+      const samplesPerBar = totalSamples / totalBarsAtZoom;
+      const stride = Math.max(1, Math.floor(samplesPerBar / 32));
+
+      const firstGlobalBar = Math.floor(viewOffsetRatio * totalBarsAtZoom);
+      const subBarShift = (viewOffsetRatio * totalBarsAtZoom - firstGlobalBar) * barPitch;
+
+      for (let i = -1; i <= visibleBars + 1; i++) {
+        const globalBarIdx = firstGlobalBar + i;
+        if (globalBarIdx < 0 || globalBarIdx >= totalBarsAtZoom) continue;
+
+        const blockStart = Math.floor(globalBarIdx * samplesPerBar);
+        const blockEnd = Math.min(totalSamples, Math.max(blockStart + 1, Math.floor((globalBarIdx + 1) * samplesPerBar)));
+
+        let sum = 0;
+        let count = 0;
+        for (let s = blockStart; s < blockEnd; s += stride) {
+          sum += Math.abs(rawData[s]);
+          count++;
+        }
+
+        const avg = count > 0 ? sum / count : 0;
+        const normalized = Math.min(1, Math.max(0.04, avg / waveformGlobalMax));
+        const barRatio = (globalBarIdx + 0.5) / totalBarsAtZoom;
+
+        ctx.fillStyle = barRatio <= playRatio ? '#38bdf8' : '#475569';
+        const barHeight = Math.max(2, Math.round(normalized * (rect.height * 0.64)));
+        const x = Math.round(i * barPitch - subBarShift);
+        const y = Math.round((rect.height - barHeight) / 2 + 6);
+        ctx.fillRect(x, y, 1, barHeight);
+      }
+
+      if (zoom > 1 && playRatio >= viewOffsetRatio && playRatio <= viewOffsetRatio + span) {
+        const headX = Math.round(((playRatio - viewOffsetRatio) / span) * rect.width);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(headX + 0.5, 38);
+        ctx.lineTo(headX + 0.5, rect.height - 12);
+        ctx.stroke();
+      }
+
+      if (zoom > 1) {
+        const trackY = rect.height - 6;
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
+        ctx.fillRect(8, trackY, rect.width - 16, 3);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(8 + viewOffsetRatio * (rect.width - 16), trackY, span * (rect.width - 16), 3);
+      }
+
+      if (!playbackVideo.paused && !playbackVideo.ended) {
+        waveformAnimId = requestAnimationFrame(drawWaveform);
+      }
+    }
+
+    // Pointer drag-to-pan + click-to-seek
+    waveformCanvas.addEventListener('pointerdown', (e) => {
+      if (!playbackVideo.duration || !isFinite(playbackVideo.duration)) return;
+      isDraggingWaveform = true;
+      didDragMove = false;
+      dragStartX = e.clientX;
+      dragStartOffset = viewOffsetRatio;
+      waveformCanvas.setPointerCapture(e.pointerId);
+      updateZoomUI();
+    });
+
+    waveformCanvas.addEventListener('pointermove', (e) => {
+      if (!isDraggingWaveform) return;
+      const dx = e.clientX - dragStartX;
+      if (Math.abs(dx) > 4) didDragMove = true;
+
+      const zoom = ZOOM_LEVELS[zoomIndex];
+      if (zoom > 1 && didDragMove) {
+        if (centerPlayhead) centerPlayhead = false;
+        const rect = waveformCanvas.getBoundingClientRect();
+        const span = 1 / zoom;
+        const deltaRatio = -(dx / rect.width) * span;
+        viewOffsetRatio = Math.max(0, Math.min(1 - span, dragStartOffset + deltaRatio));
+        updateZoomUI();
+        drawWaveform();
+      }
+    });
+
+    waveformCanvas.addEventListener('pointerup', (e) => {
+      if (!isDraggingWaveform) return;
+      isDraggingWaveform = false;
+      waveformCanvas.releasePointerCapture(e.pointerId);
+      updateZoomUI();
+
+      if (!didDragMove && playbackVideo.duration && isFinite(playbackVideo.duration)) {
+        const rect = waveformCanvas.getBoundingClientRect();
+        const zoom = ZOOM_LEVELS[zoomIndex];
+        const span = 1 / zoom;
+        const clickFraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const targetRatio = viewOffsetRatio + clickFraction * span;
+        playbackVideo.currentTime = targetRatio * playbackVideo.duration;
+        drawWaveform();
+      }
+    });
+
+    playbackVideo.addEventListener('play', () => {
+      if (playbackIsAudioOnly) drawWaveform();
+    });
+    playbackVideo.addEventListener('seeked', () => {
+      if (playbackIsAudioOnly) drawWaveform();
+    });
+    playbackVideo.addEventListener('loadedmetadata', () => {
+      if (playbackIsAudioOnly) drawWaveform();
+    });
+    window.addEventListener('resize', () => {
+      if (playbackIsAudioOnly && waveformCanvas.style.display !== 'none') drawWaveform();
+    });
+
+    // Load Audio or Video File from Disk (Guarded if current recording is unsaved)
+    function isVideoFile(file) {
+      if (file.type && file.type.startsWith('video/')) return true;
+      return /\.(mp4|webm|mov|mkv|avi|m4v|ogv)$/i.test(file.name);
+    }
+
+    loadMediaBtn.addEventListener('click', () => {
+      if (hasUnsavedRecording && recordingUrl) {
+        openUnsavedPrompt('load');
+        return;
+      }
+      mediaFileInput.click();
+    });
+
+    mediaFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      if (recordingUrl) {
+        URL.revokeObjectURL(recordingUrl);
+        recordingUrl = null;
+      }
+
+      hasUnsavedRecording = false;
+      const loadedVideo = isVideoFile(file);
+      playbackIsAudioOnly = !loadedVideo;
+      externalFileName = file.name;
+      recordingUrl = URL.createObjectURL(file);
+      saveBar.style.display = 'none';
+
+      if (playbackIsAudioOnly) {
+        statusMsg.textContent = `Decoding "${file.name}"...`;
+        await decodeAudioForWaveform(file);
+        viewBtn.textContent = 'Play Audio';
+      } else {
+        decodedAudioBuffer = null;
+        viewBtn.textContent = 'View Video';
+      }
+
+      viewBtn.disabled = false;
+      openPlaybackView();
+      mediaFileInput.value = '';
+    });
+
     modeSelect.addEventListener('change', initDevices);
     pickScreenBtn.addEventListener('click', initDevices);
 
-    recBtn.addEventListener('click', () => {
+    function startNewRecording() {
       if (!combinedStream) return;
       switchToLiveView();
       recordedChunks = [];
+      decodedAudioBuffer = null;
+      externalFileName = '';
+      hasUnsavedRecording = false;
 
       if (recordingUrl) {
         URL.revokeObjectURL(recordingUrl);
@@ -682,31 +1284,41 @@
         if (e.data && e.data.size > 0) recordedChunks.push(e.data);
       };
 
-      mediaRecorder.onstop = () => {
+      mediaRecorder.onstop = async () => {
         const fallbackMime = hasVideoTrack ? 'video/webm' : 'audio/webm';
         const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || fallbackMime });
         recordingUrl = URL.createObjectURL(blob);
+        playbackIsAudioOnly = !hasVideoTrack;
+        hasUnsavedRecording = true;
+
+        if (playbackIsAudioOnly) {
+          await decodeAudioForWaveform(blob);
+        }
 
         const isMp4 = blob.type.includes('mp4');
-        const ext = isMp4 ? (hasVideoTrack ? 'mp4' : 'm4a') : 'webm';
+        currentFileExt = isMp4 ? (hasVideoTrack ? 'mp4' : 'm4a') : 'webm';
         const prefix = modeSelect.value === 'screen' ? 'screen' : hasVideoTrack ? 'video' : 'audio';
-        const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+        defaultFileBaseName = `${prefix}-${getLocalTimestamp()}`;
 
+        filenameInput.value = defaultFileBaseName;
+        fileExtBadge.textContent = `.${currentFileExt}`;
         downloadLink.href = recordingUrl;
-        downloadLink.download = `${prefix}-${stamp}.${ext}`;
         downloadLink.textContent = hasVideoTrack ? 'Download Video' : 'Download Audio';
-        downloadLink.style.display = 'inline-block';
+        syncDownloadFilename();
+        saveBar.style.display = 'flex';
 
         viewBtn.textContent = hasVideoTrack ? 'View Recording' : 'Play Recording';
         viewBtn.disabled = false;
         modeSelect.disabled = false;
         settingsBtn.disabled = false;
-        statusMsg.textContent = 'Saved locally. Click "' + viewBtn.textContent + '" to review or download.';
+        loadMediaBtn.disabled = false;
+        statusMsg.textContent = 'Saved locally. Rename if desired, then review or download.';
       };
 
       mediaRecorder.start();
       modeSelect.disabled = true;
       settingsBtn.disabled = true;
+      loadMediaBtn.disabled = true;
 
       startTime = Date.now();
       recPill.style.display = 'flex';
@@ -722,8 +1334,17 @@
       stopBtn.disabled = false;
       viewBtn.disabled = true;
       fsBtn.style.display = 'none';
-      downloadLink.style.display = 'none';
+      saveBar.style.display = 'none';
       statusMsg.textContent = 'Recording in progress...';
+    }
+
+    recBtn.addEventListener('click', () => {
+      if (!combinedStream) return;
+      if (hasUnsavedRecording && recordingUrl) {
+        openUnsavedPrompt('record');
+        return;
+      }
+      startNewRecording();
     });
 
     stopBtn.addEventListener('click', () => {
@@ -736,7 +1357,7 @@
       stopBtn.disabled = true;
     });
 
-    viewBtn.addEventListener('click', () => {
+    function openPlaybackView() {
       if (!recordingUrl) return;
       liveVideo.style.display = 'none';
       placeholderBox.style.display = 'none';
@@ -744,13 +1365,40 @@
 
       playbackVideo.src = recordingUrl;
       playbackVideo.style.display = 'block';
+
+      if (externalFileName) {
+        fileBadge.textContent = `${playbackIsAudioOnly ? '🎵' : '🎬'} ${externalFileName}`;
+        fileBadge.style.display = 'block';
+      } else {
+        fileBadge.style.display = 'none';
+      }
+
+      if (playbackIsAudioOnly) {
+        viewport.classList.add('audio-playback');
+        playbackVideo.classList.add('audio-mode');
+        waveformCanvas.style.display = 'block';
+        zoomToolbar.style.display = 'flex';
+        fsBtn.style.display = 'none';
+        updateZoomUI();
+        drawWaveform();
+      } else {
+        viewport.classList.remove('audio-playback');
+        playbackVideo.classList.remove('audio-mode');
+        waveformCanvas.style.display = 'none';
+        zoomToolbar.style.display = 'none';
+        fsBtn.style.display = 'inline-block';
+      }
+
       playbackVideo.play();
 
       viewBtn.style.display = 'none';
       backToLiveBtn.style.display = 'inline-block';
-      if (hasVideoTrack) fsBtn.style.display = 'inline-block';
-      statusMsg.textContent = 'Playing recorded clip.';
-    });
+      statusMsg.textContent = !playbackIsAudioOnly
+        ? (externalFileName ? `Playing "${externalFileName}".` : 'Playing recorded clip.')
+        : 'Click waveform to seek • Use −/+ or scroll wheel to zoom (1x–16x) and drag to pan.';
+    }
+
+    viewBtn.addEventListener('click', openPlaybackView);
 
     fsBtn.addEventListener('click', () => {
       if (playbackVideo.requestFullscreen) {
@@ -761,9 +1409,16 @@
     });
 
     function switchToLiveView() {
+      if (waveformAnimId) cancelAnimationFrame(waveformAnimId);
       playbackVideo.pause();
       playbackVideo.style.display = 'none';
+      playbackVideo.classList.remove('audio-mode');
       playbackVideo.removeAttribute('src');
+
+      viewport.classList.remove('audio-playback');
+      waveformCanvas.style.display = 'none';
+      zoomToolbar.style.display = 'none';
+      fileBadge.style.display = 'none';
       pickScreenBtn.style.display = 'none';
       fsBtn.style.display = 'none';
 
