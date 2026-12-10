@@ -1,6 +1,6 @@
 # Web-Based Media Recorder
 
-A lightweight, zero-dependency, **100% client-side** web application and Progressive Web App (PWA) for recording webcam video, desktop/screen captures, and microphone audio directly in your browser.
+A lightweight, zero-dependency, **100% client-side** web application and Progressive Web App (PWA) for recording webcam video, desktop/screen captures, and microphone audio—or reviewing local audio and video files—directly in your browser.
 
 ## Features
 
@@ -10,11 +10,15 @@ A lightweight, zero-dependency, **100% client-side** web application and Progres
   - **Desktop / Screen + Microphone:** Capture an entire screen, application window, or browser tab with optional microphone narration and system/tab audio.
   - **Microphone Only (Audio):** Pure audio capture with automatic fallback when no camera is attached.
 - **Live Audio Level Meter:** Real-time Web Audio API (`AnalyserNode`) microphone level indicator.
-- **Recording Quality & Cursor Settings:**
+- **Recording Quality Settings:**
   - Video presets: **High (1080p • 8 Mbps)**, **Standard (720p • 2.5 Mbps)**, and **Data Saver (480p • 1 Mbps)**.
   - Audio bitrate presets: **192 kbps**, **128 kbps**, and **64 kbps**.
-  - Desktop cursor visibility toggle (**Always Visible** or **Hidden**).
-- **In-Browser Review & Fullscreen Playback:** Review recordings immediately with live preview hidden, toggle fullscreen playback, and download timestamped `.webm` or `.mp4`/`.m4a` files locally.
+- **Interactive Audio Waveform & Video Playback:**
+  - **Zoomable Audio Waveform:** High-precision `1px` bar waveform visualizer with `1x`–`16x` zoom controls, scroll-wheel zoom, click-to-seek, drag-to-pan, and a **Center** playhead-follow toggle.
+  - **Local File Playback (Load):** Open existing audio or video files (`.webm`, `.mp4`, `.mov`, `.mkv`, `.mp3`, `.wav`, `.m4a`, `.ogg`) directly from your device for waveform inspection or fullscreen video playback.
+- **Custom File Naming & Unsaved Recording Safeguards:**
+  - Pre-filled local date/timestamp filenames (`{mode}-YYYY-MM-DD-HH-MM-SS`) with an inline rename bar and automatic filename sanitization.
+  - Built-in confirmation prompt before starting a new recording, loading an external file, or closing the browser tab if the latest recording hasn't been downloaded yet.
 - **Optional Offline PWA:** Includes `manifest.json` and `sw.js` for one-click installation and offline use on ChromeOS, Windows, macOS, and Linux.
 
 ## Quick Start
@@ -25,9 +29,10 @@ A lightweight, zero-dependency, **100% client-side** web application and Progres
 ## Project Structure
 
 ```text
-├── index.html      # Complete self-contained UI, styles, and recording logic
+├── index.html      # Complete self-contained UI, styles, waveform renderer, and recording logic
 ├── manifest.json   # PWA web app manifest with embedded vector icon
 ├── sw.js           # Service worker for offline caching
+├── README.md       # Project overview and usage documentation
 ├── PRIVACY.md      # Local-only data handling disclosure
 └── LICENSE         # MIT License
 ```
