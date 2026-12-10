@@ -99,10 +99,6 @@
       align-items: center;
       justify-content: center;
     }
-    .viewport.audio-playback {
-      flex-direction: column;
-      justify-content: flex-end;
-    }
     video {
       width: 100%;
       height: 100%;
@@ -112,17 +108,6 @@
     #liveVideo.mirrored { transform: scaleX(-1); }
     #liveVideo.screen-fit { object-fit: contain; background: #000; }
     #playbackVideo { display: none; background: #000; object-fit: contain; }
-    #playbackVideo.audio-mode {
-      height: 54px;
-      background: #0f172a;
-      border-top: 1px solid #334155;
-    }
-    #waveformCanvas {
-      display: none;
-      width: 100%;
-      height: calc(100% - 54px);
-      cursor: pointer;
-    }
 
     .placeholder {
       display: none;
@@ -335,14 +320,13 @@
       </select>
     </div>
 
-    <div class="viewport" id="viewport">
+    <div class="viewport">
       <video id="liveVideo" autoplay playsinline muted></video>
       <div class="placeholder" id="placeholderBox">
         <span class="icon" id="placeholderIcon">🎙️</span>
         <div id="placeholderText">Microphone-Only Mode Active</div>
         <button id="pickScreenBtn" style="display:none;">Choose Screen / Window</button>
       </div>
-      <canvas id="waveformCanvas"></canvas>
       <video id="playbackVideo" controls playsinline></video>
       <div class="rec-pill" id="recPill">
         <span class="rec-dot"></span>
@@ -469,13 +453,11 @@
     const closeAboutBtn = document.getElementById('closeAboutBtn');
     const aboutOverlay = document.getElementById('aboutOverlay');
 
-    const viewport = document.getElementById('viewport');
     const liveVideo = document.getElementById('liveVideo');
     const placeholderBox = document.getElementById('placeholderBox');
     const placeholderIcon = document.getElementById('placeholderIcon');
     const placeholderText = document.getElementById('placeholderText');
     const pickScreenBtn = document.getElementById('pickScreenBtn');
-    const waveformCanvas = document.getElementById('waveformCanvas');
     const playbackVideo = document.getElementById('playbackVideo');
     const recPill = document.getElementById('recPill');
     const timerText = document.getElementById('timerText');
@@ -497,8 +479,6 @@
     let recordingUrl = null;
     let timerInterval = null;
     let meterAnimId = null;
-    let waveformAnimId = null;
-    let waveformPeaks = [];
     let audioCtx = null;
     let startTime = 0;
     let hasVideoTrack = false;
@@ -667,92 +647,6 @@
       tick();
     }
 
-    // Audio Waveform Decoder & Renderer
-    async function generateWaveform(blob) {
-      waveformPeaks = [];
-      try {
-        const arrayBuffer = await blob.arrayBuffer();
-        const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const audioBuffer = await tempCtx.decodeAudioData(arrayBuffer);
-        const rawData = audioBuffer.getChannelData(0);
-        const barCount = 100;
-        const blockSize = Math.max(1, Math.floor(rawData.length / barCount));
-
-        for (let i = 0; i < barCount; i++) {
-          let sum = 0;
-          const start = i * blockSize;
-          for (let j = 0; j < blockSize && start + j < rawData.length; j++) {
-            sum += Math.abs(rawData[start + j]);
-          }
-          waveformPeaks.push(sum / blockSize);
-        }
-
-        const maxPeak = Math.max(...waveformPeaks, 0.01);
-        waveformPeaks = waveformPeaks.map(p => Math.max(0.08, p / maxPeak));
-        await tempCtx.close();
-      } catch (err) {
-        console.warn('Could not decode audio waveform:', err);
-      }
-    }
-
-    function drawWaveform() {
-      if (waveformCanvas.style.display === 'none' || !waveformPeaks.length) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      const rect = waveformCanvas.getBoundingClientRect();
-      waveformCanvas.width = rect.width * dpr;
-      waveformCanvas.height = rect.height * dpr;
-
-      const ctx = waveformCanvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-      ctx.clearRect(0, 0, rect.width, rect.height);
-
-      const duration = playbackVideo.duration && isFinite(playbackVideo.duration) ? playbackVideo.duration : 1;
-      const progress = Math.min(1, Math.max(0, playbackVideo.currentTime / duration));
-      const barWidth = rect.width / waveformPeaks.length;
-      const gap = 2;
-
-      waveformPeaks.forEach((peak, idx) => {
-        const barFraction = idx / waveformPeaks.length;
-        ctx.fillStyle = barFraction <= progress ? '#38bdf8' : '#475569';
-        const barHeight = peak * (rect.height * 0.72);
-        const x = idx * barWidth + gap / 2;
-        const y = (rect.height - barHeight) / 2;
-        ctx.beginPath();
-        if (ctx.roundRect) {
-          ctx.roundRect(x, y, Math.max(2, barWidth - gap), barHeight, 2);
-        } else {
-          ctx.rect(x, y, Math.max(2, barWidth - gap), barHeight);
-        }
-        ctx.fill();
-      });
-
-      if (!playbackVideo.paused && !playbackVideo.ended) {
-        waveformAnimId = requestAnimationFrame(drawWaveform);
-      }
-    }
-
-    waveformCanvas.addEventListener('click', (e) => {
-      if (!playbackVideo.duration || !isFinite(playbackVideo.duration)) return;
-      const rect = waveformCanvas.getBoundingClientRect();
-      const ratio = (e.clientX - rect.left) / rect.width;
-      playbackVideo.currentTime = ratio * playbackVideo.duration;
-      drawWaveform();
-    });
-
-    playbackVideo.addEventListener('play', () => {
-      if (!hasVideoTrack) drawWaveform();
-    });
-    playbackVideo.addEventListener('seeked', () => {
-      if (!hasVideoTrack) drawWaveform();
-    });
-    playbackVideo.addEventListener('loadedmetadata', () => {
-      if (!hasVideoTrack) drawWaveform();
-    });
-    window.addEventListener('resize', () => {
-      if (!hasVideoTrack && waveformCanvas.style.display !== 'none') drawWaveform();
-    });
-
     modeSelect.addEventListener('change', initDevices);
     pickScreenBtn.addEventListener('click', initDevices);
 
@@ -760,7 +654,6 @@
       if (!combinedStream) return;
       switchToLiveView();
       recordedChunks = [];
-      waveformPeaks = [];
 
       if (recordingUrl) {
         URL.revokeObjectURL(recordingUrl);
@@ -789,14 +682,10 @@
         if (e.data && e.data.size > 0) recordedChunks.push(e.data);
       };
 
-      mediaRecorder.onstop = async () => {
+      mediaRecorder.onstop = () => {
         const fallbackMime = hasVideoTrack ? 'video/webm' : 'audio/webm';
         const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || fallbackMime });
         recordingUrl = URL.createObjectURL(blob);
-
-        if (!hasVideoTrack) {
-          await generateWaveform(blob);
-        }
 
         const isMp4 = blob.type.includes('mp4');
         const ext = isMp4 ? (hasVideoTrack ? 'mp4' : 'm4a') : 'webm';
@@ -855,24 +744,12 @@
 
       playbackVideo.src = recordingUrl;
       playbackVideo.style.display = 'block';
-
-      if (!hasVideoTrack) {
-        viewport.classList.add('audio-playback');
-        playbackVideo.classList.add('audio-mode');
-        waveformCanvas.style.display = 'block';
-        drawWaveform();
-      } else {
-        viewport.classList.remove('audio-playback');
-        playbackVideo.classList.remove('audio-mode');
-        waveformCanvas.style.display = 'none';
-      }
-
       playbackVideo.play();
 
       viewBtn.style.display = 'none';
       backToLiveBtn.style.display = 'inline-block';
       if (hasVideoTrack) fsBtn.style.display = 'inline-block';
-      statusMsg.textContent = hasVideoTrack ? 'Playing recorded clip.' : 'Playing recorded audio (click waveform to seek).';
+      statusMsg.textContent = 'Playing recorded clip.';
     });
 
     fsBtn.addEventListener('click', () => {
@@ -884,14 +761,9 @@
     });
 
     function switchToLiveView() {
-      if (waveformAnimId) cancelAnimationFrame(waveformAnimId);
       playbackVideo.pause();
       playbackVideo.style.display = 'none';
-      playbackVideo.classList.remove('audio-mode');
       playbackVideo.removeAttribute('src');
-
-      viewport.classList.remove('audio-playback');
-      waveformCanvas.style.display = 'none';
       pickScreenBtn.style.display = 'none';
       fsBtn.style.display = 'none';
 
