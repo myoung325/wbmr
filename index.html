@@ -504,7 +504,7 @@
     <div class="meter-section" id="meterSection">
       <div class="meter-label">
         <span>Microphone Level</span>
-        <span id="modeLabel">Standard (720p)</span>
+        <span id="modeLabel">High (Native)</span>
       </div>
       <div class="meter-track"><div id="micMeter"></div></div>
     </div>
@@ -559,8 +559,8 @@
         <div class="setting-group">
           <label for="qualitySelect">Video Resolution &amp; Bitrate</label>
           <select id="qualitySelect">
-            <option value="high">High — 1080p (8 Mbps)</option>
-            <option value="standard" selected>Standard — 720p (2.5 Mbps)</option>
+            <option value="high" selected>High — Native Screen / 1080p Cam (8 Mbps)</option>
+            <option value="standard">Standard — 720p (2.5 Mbps)</option>
             <option value="low">Data Saver — 480p (1 Mbps)</option>
           </select>
         </div>
@@ -634,9 +634,9 @@
     });
 
     const QUALITY_PRESETS = {
-      high:     { label: 'High (1080p)',      width: 1920, height: 1080, vBps: 8000000 },
-      standard: { label: 'Standard (720p)',   width: 1280, height: 720,  vBps: 2500000 },
-      low:      { label: 'Data Saver (480p)', width: 854,  height: 480,  vBps: 1000000 }
+      high:     { label: 'High (Native)',     height: null, camWidth: 1920, camHeight: 1080, vBps: 8000000 },
+      standard: { label: 'Standard (720p)',   height: 720,  camWidth: 1280, camHeight: 720,  vBps: 2500000 },
+      low:      { label: 'Data Saver (480p)', height: 480,  camWidth: 854,  camHeight: 480,  vBps: 1000000 }
     };
 
     const ZOOM_LEVELS = [1, 2, 4, 8, 16];
@@ -831,18 +831,48 @@
       }
     });
 
-    qualitySelect.addEventListener('change', () => {
+    function getScreenVideoConstraints(preset) {
+      if (!preset.height) {
+        // Omitting width/height tells the browser to capture at native desktop resolution
+        return { width: {}, height: {}, frameRate: { ideal: 30 } };
+      }
+      // Constrain height only so non-16:9 monitors scale proportionally
+      return {
+        width: {},
+        height: { max: preset.height },
+        frameRate: { ideal: 30 }
+      };
+    }
+
+    qualitySelect.addEventListener('change', async () => {
+      if (modeSelect.value === 'av') {
+        await initDevices();
+      } else if (modeSelect.value === 'screen' && combinedStream) {
+        const videoTrack = combinedStream.getVideoTracks()[0];
+        if (videoTrack) {
+          try {
+            await videoTrack.applyConstraints(getScreenVideoConstraints(QUALITY_PRESETS[qualitySelect.value]));
+          } catch (err) {
+            console.warn('Could not update screen constraints:', err);
+          }
+        }
+      }
       updateQualityBadge();
-      if (modeSelect.value === 'av') initDevices();
     });
 
     function updateQualityBadge() {
       const preset = QUALITY_PRESETS[qualitySelect.value];
-      modeLabel.textContent = modeSelect.value === 'audio'
-        ? `Audio (${Math.round(Number(audioQualitySelect.value) / 1000)} kbps)`
-        : preset.label;
+      if (modeSelect.value === 'audio') {
+        modeLabel.textContent = `Audio (${Math.round(Number(audioQualitySelect.value) / 1000)} kbps)`;
+        return;
+      }
+      const videoTrack = combinedStream?.getVideoTracks()[0];
+      const settings = videoTrack?.getSettings();
+      const resText = settings?.width && settings?.height ? ` • ${settings.width}×${settings.height}` : '';
+      modeLabel.textContent = `${preset.label}${resText}`;
     }
 
+    liveVideo.addEventListener('loadedmetadata', updateQualityBadge);
     audioQualitySelect.addEventListener('change', updateQualityBadge);
 
     function stopCurrentStreams() {
@@ -865,11 +895,7 @@
       try {
         if (mode === 'screen') {
           const screenStream = await navigator.mediaDevices.getDisplayMedia({
-            video: {
-              width: { ideal: preset.width },
-              height: { ideal: preset.height },
-              frameRate: { ideal: 30 }
-            },
+            video: getScreenVideoConstraints(preset),
             audio: true
           });
           rawStreams.push(screenStream);
@@ -902,7 +928,7 @@
         } else if (mode === 'av') {
           try {
             const avStream = await navigator.mediaDevices.getUserMedia({
-              video: { width: { ideal: preset.width }, height: { ideal: preset.height } },
+              video: { width: { ideal: preset.camWidth }, height: { ideal: preset.camHeight } },
               audio: true
             });
             rawStreams.push(avStream);
