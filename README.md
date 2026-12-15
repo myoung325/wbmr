@@ -40,7 +40,7 @@ A lightweight, zero-dependency, **100% client-side** web application and Progres
 
 ## Acknowledgments
 
-Developed by Mike Young for the **DeForest Area School District** using **Gemini Hydrogen**.
+Developed by Mike Young for the **DeForest Area School District** using **Google Gemini**.
 
 ## License
 
