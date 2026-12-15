@@ -923,7 +923,7 @@
 
     cancelCountdownBtn.addEventListener('click', cancelCountdown);
 
-    function runVideoCountdown(onComplete) {
+function runVideoCountdown(onComplete) {
       isCountingDown = true;
       switchToLiveView();
       recBtn.disabled = true;
@@ -938,9 +938,9 @@
 
       const steps = [
         { delay: 500,  label: '3',   freq: 440, dur: 200, isGo: false },
-        { delay: 1750, label: '2',   freq: 440, dur: 200, isGo: false },
-        { delay: 3000, label: '1',   freq: 440, dur: 200, isGo: false },
-        { delay: 4250, label: 'GO!', freq: 880, dur: 350, isGo: true  }
+        { delay: 2500, label: '2',   freq: 440, dur: 200, isGo: false },
+        { delay: 4500, label: '1',   freq: 440, dur: 200, isGo: false },
+        { delay: 6500, label: 'GO!', freq: 880, dur: 350, isGo: true  }
       ];
 
       steps.forEach((step) => {
@@ -957,7 +957,9 @@
         isCountingDown = false;
         countdownOverlay.classList.remove('active');
         onComplete();
-      }, 4750);
+      }, 7000);
+      countdownTimers.push(startId);
+    }
 
     function initiateRecording() {
       if (!combinedStream) return;
