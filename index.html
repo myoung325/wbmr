@@ -936,11 +936,14 @@ function runVideoCountdown(onComplete) {
       countdownOverlay.classList.add('active');
       statusMsg.textContent = 'Starting soon...';
 
+      const LEAD_IN_MS = 400;   // Brief pause after clicking Record
+      const BEEP_GAP_MS = 1200; // Time between each tone (try 1100–1300)
+
       const steps = [
-        { delay: 500,  label: '3',   freq: 440, dur: 200, isGo: false },
-        { delay: 2500, label: '2',   freq: 440, dur: 200, isGo: false },
-        { delay: 4500, label: '1',   freq: 440, dur: 200, isGo: false },
-        { delay: 6500, label: 'GO!', freq: 880, dur: 350, isGo: true  }
+        { delay: LEAD_IN_MS,                   label: '3',   freq: 440, dur: 200, isGo: false },
+        { delay: LEAD_IN_MS + BEEP_GAP_MS,     label: '2',   freq: 440, dur: 200, isGo: false },
+        { delay: LEAD_IN_MS + BEEP_GAP_MS * 2, label: '1',   freq: 440, dur: 200, isGo: false },
+        { delay: LEAD_IN_MS + BEEP_GAP_MS * 3, label: 'GO!', freq: 880, dur: 350, isGo: true  }
       ];
 
       steps.forEach((step) => {
@@ -952,15 +955,14 @@ function runVideoCountdown(onComplete) {
         countdownTimers.push(id);
       });
 
+      const startDelay = LEAD_IN_MS + (BEEP_GAP_MS * 3) + 500; // 350ms GO tone + 150ms buffer
       const startId = setTimeout(() => {
         countdownTimers = [];
         isCountingDown = false;
         countdownOverlay.classList.remove('active');
         onComplete();
-      }, 7000);
+      }, startDelay);
       countdownTimers.push(startId);
-    }
-
     function initiateRecording() {
       if (!combinedStream) return;
       if (hasVideoTrack && countdownSelect.value === 'on') {
