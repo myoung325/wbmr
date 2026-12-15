@@ -963,6 +963,8 @@ function runVideoCountdown(onComplete) {
         onComplete();
       }, startDelay);
       countdownTimers.push(startId);
+    }
+    
     function initiateRecording() {
       if (!combinedStream) return;
       if (hasVideoTrack && countdownSelect.value === 'on') {
