@@ -126,6 +126,30 @@
       touch-action: none;
     }
 
+    /* Countdown Overlay */
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(3px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 12;
+    }
+    .countdown-overlay.active { display: flex; }
+    .countdown-num {
+      font-size: 4.5rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--warn);
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      font-variant-numeric: tabular-nums;
+    }
+    .countdown-num.go { color: var(--success); }
+
     /* Waveform Zoom & Follow Toolbar */
     .zoom-toolbar {
       position: absolute;
@@ -485,6 +509,10 @@
         <div id="placeholderText">Microphone-Only Mode Active</div>
         <button id="pickScreenBtn" style="display:none;">Choose Screen / Window</button>
       </div>
+      <div class="countdown-overlay" id="countdownOverlay">
+        <div class="countdown-num" id="countdownNum">3</div>
+        <button id="cancelCountdownBtn" class="icon-btn">Cancel</button>
+      </div>
       <div class="file-badge" id="fileBadge"></div>
       <div class="zoom-toolbar" id="zoomToolbar">
         <button id="centerFollowBtn" class="active-toggle" title="Keep playhead centered when zoomed">Center</button>
@@ -564,12 +592,19 @@
             <option value="low">Low - Scale to 480p (1 Mbps)</option>
           </select>
         </div>
-        <div class="setting-group" style="margin-bottom:0;">
+        <div class="setting-group">
           <label for="audioQualitySelect">Audio Bitrate</label>
           <select id="audioQualitySelect">
             <option value="192000">High — 192 kbps</option>
             <option value="128000" selected>Standard — 128 kbps</option>
             <option value="64000">Voice Saver — 64 kbps</option>
+          </select>
+        </div>
+        <div class="setting-group" style="margin-bottom:0;">
+          <label for="countdownSelect">Video Start Countdown</label>
+          <select id="countdownSelect">
+            <option value="off" selected>Off — Start Immediately</option>
+            <option value="on">On — 3-2-1-Go Tones (Video Only)</option>
           </select>
           <div class="setting-note">
             Higher bitrates produce sharper screen text and smoother motion, with larger local file sizes.
@@ -644,6 +679,7 @@
     const modeSelect = document.getElementById('modeSelect');
     const qualitySelect = document.getElementById('qualitySelect');
     const audioQualitySelect = document.getElementById('audioQualitySelect');
+    const countdownSelect = document.getElementById('countdownSelect');
     const settingsBtn = document.getElementById('settingsBtn');
     const closeSettingsBtn = document.getElementById('closeSettingsBtn');
     const settingsOverlay = document.getElementById('settingsOverlay');
@@ -663,6 +699,9 @@
     const placeholderIcon = document.getElementById('placeholderIcon');
     const placeholderText = document.getElementById('placeholderText');
     const pickScreenBtn = document.getElementById('pickScreenBtn');
+    const countdownOverlay = document.getElementById('countdownOverlay');
+    const countdownNum = document.getElementById('countdownNum');
+    const cancelCountdownBtn = document.getElementById('cancelCountdownBtn');
     const fileBadge = document.getElementById('fileBadge');
     const waveformCanvas = document.getElementById('waveformCanvas');
     const zoomToolbar = document.getElementById('zoomToolbar');
@@ -717,6 +756,9 @@
     let dragStartOffset = 0;
     let didDragMove = false;
     let audioCtx = null;
+    let toneCtx = null;
+    let countdownTimers = [];
+    let isCountingDown = false;
     let startTime = 0;
     let hasVideoTrack = false;
 
@@ -813,7 +855,7 @@
       if (action === 'load') {
         mediaFileInput.click();
       } else {
-        startNewRecording();
+        initiateRecording();
       }
     });
 
@@ -824,12 +866,110 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (isCountingDown) {
+          cancelCountdown();
+          return;
+        }
         settingsOverlay.classList.remove('open');
         aboutOverlay.classList.remove('open');
         unsavedOverlay.classList.remove('open');
         pendingDestructiveAction = null;
       }
     });
+
+    // Pole Position-style retro countdown tones (3 lower tones + 1 higher tone)
+    function playCountdownTone(freq, durationMs) {
+      try {
+        if (!toneCtx) {
+          toneCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (toneCtx.state === 'suspended') {
+          toneCtx.resume();
+        }
+        const now = toneCtx.currentTime;
+        const osc = toneCtx.createOscillator();
+        const gain = toneCtx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.015);
+        gain.gain.setValueAtTime(0.14, now + (durationMs / 1000) - 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (durationMs / 1000));
+
+        osc.connect(gain);
+        gain.connect(toneCtx.destination);
+        osc.start(now);
+        osc.stop(now + (durationMs / 1000) + 0.01);
+      } catch (err) {
+        console.warn('Countdown tone unavailable:', err);
+      }
+    }
+
+    function cancelCountdown() {
+      if (!isCountingDown) return;
+      countdownTimers.forEach(id => clearTimeout(id));
+      countdownTimers = [];
+      isCountingDown = false;
+      countdownOverlay.classList.remove('active');
+      recBtn.disabled = false;
+      modeSelect.disabled = false;
+      settingsBtn.disabled = false;
+      loadMediaBtn.disabled = false;
+      if (recordingUrl) viewBtn.disabled = false;
+      statusMsg.textContent = 'Recording canceled.';
+    }
+
+    cancelCountdownBtn.addEventListener('click', cancelCountdown);
+
+    function runVideoCountdown(onComplete) {
+      isCountingDown = true;
+      switchToLiveView();
+      recBtn.disabled = true;
+      modeSelect.disabled = true;
+      settingsBtn.disabled = true;
+      loadMediaBtn.disabled = true;
+      viewBtn.disabled = true;
+      saveBar.style.display = 'none';
+
+      countdownOverlay.classList.add('active');
+      statusMsg.textContent = 'Starting soon...';
+
+      const steps = [
+        { delay: 0,    label: '3',   freq: 440, dur: 180, isGo: false },
+        { delay: 1000, label: '2',   freq: 440, dur: 180, isGo: false },
+        { delay: 2000, label: '1',   freq: 440, dur: 180, isGo: false },
+        { delay: 3000, label: 'GO!', freq: 880, dur: 320, isGo: true  }
+      ];
+
+      steps.forEach((step) => {
+        const id = setTimeout(() => {
+          countdownNum.textContent = step.label;
+          countdownNum.classList.toggle('go', step.isGo);
+          playCountdownTone(step.freq, step.dur);
+        }, step.delay);
+        countdownTimers.push(id);
+      });
+
+      // Wait ~130ms after the 320ms GO tone ends so it doesn't bleed into the mic
+      const startId = setTimeout(() => {
+        countdownTimers = [];
+        isCountingDown = false;
+        countdownOverlay.classList.remove('active');
+        onComplete();
+      }, 3450);
+      countdownTimers.push(startId);
+    }
+
+    function initiateRecording() {
+      if (!combinedStream) return;
+      if (hasVideoTrack && countdownSelect.value === 'on') {
+        runVideoCountdown(startNewRecording);
+      } else {
+        startNewRecording();
+      }
+    }
 
     function getScreenVideoConstraints(preset) {
       if (!preset.height) {
@@ -915,6 +1055,7 @@
           combinedStream = new MediaStream(tracks);
 
           screenStream.getVideoTracks()[0].addEventListener('ended', () => {
+            if (isCountingDown) cancelCountdown();
             if (mediaRecorder && mediaRecorder.state === 'recording') {
               stopBtn.click();
             } else {
@@ -1365,12 +1506,12 @@
     }
 
     recBtn.addEventListener('click', () => {
-      if (!combinedStream) return;
+      if (!combinedStream || isCountingDown) return;
       if (hasUnsavedRecording && recordingUrl) {
         openUnsavedPrompt('record');
         return;
       }
-      startNewRecording();
+      initiateRecording();
     });
 
     stopBtn.addEventListener('click', () => {
