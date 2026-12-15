@@ -1,4 +1,4 @@
-const CACHE_NAME = 'media-recorder-v7';
+const CACHE_NAME = 'media-recorder-v8';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
