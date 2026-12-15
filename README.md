@@ -9,10 +9,11 @@ A lightweight, zero-dependency, **100% client-side** web application and Progres
   - **Camera + Microphone:** Live mirrored webcam preview with unmirrored recording output.
   - **Desktop / Screen + Microphone:** Capture an entire screen, application window, or browser tab with optional microphone narration and system/tab audio.
   - **Microphone Only (Audio):** Pure audio capture with automatic fallback when no camera is attached.
-- **Live Audio Level Meter:** Real-time Web Audio API (`AnalyserNode`) microphone level indicator.
-- **Recording Quality Settings:**
-  - Video presets: **High (1080p • 8 Mbps)**, **Standard (720p • 2.5 Mbps)**, and **Data Saver (480p • 1 Mbps)**.
-  - Audio bitrate presets: **192 kbps**, **128 kbps**, and **64 kbps**.
+- **Live Audio Level Meter & Resolution Readout:** Real-time Web Audio API (`AnalyserNode`) microphone level indicator alongside a live status badge displaying the active quality preset and actual captured dimensions (e.g., `High (Native) • 1920×1200`).
+- **Recording Quality & Countdown Settings:**
+  - **Video Presets:** Defaults to **High — Native Resolution (8 Mbps)** for crisp desktop text and tutorials (1080p for webcams), plus **Medium — Scale to 720p (2.5 Mbps)** and **Low — Scale to 480p (1 Mbps)**. Scaled screen presets constrain height only so non-16:9 displays (such as 16:10, 3:2, and ultrawide monitors) scale proportionally without distortion, and quality changes apply live without needing to re-select your screen.
+  - **Audio Bitrate Presets:** **High (192 kbps)**, **Medium (128 kbps)**, and **Low (64 kbps)**.
+  - **Optional Video Start Countdown:** Toggleable **3-2-1-Go** visual overlay and retro Web Audio API tone sequence (three lower tones followed by a higher "go" tone) for camera and screen recordings, complete with a **Cancel** button (`Esc` key supported) and a brief quiet buffer before recording begins to prevent mic bleed. Automatically skipped in audio-only mode.
 - **Interactive Audio Waveform & Video Playback:**
   - **Zoomable Audio Waveform:** High-precision `1px` bar waveform visualizer with `1x`–`16x` zoom controls, scroll-wheel zoom, click-to-seek, drag-to-pan, and a **Center** playhead-follow toggle.
   - **Local File Playback (Load):** Open existing audio or video files (`.webm`, `.mp4`, `.mov`, `.mkv`, `.mp3`, `.wav`, `.m4a`, `.ogg`) directly from your device for waveform inspection or fullscreen video playback.
