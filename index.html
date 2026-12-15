@@ -559,9 +559,9 @@
         <div class="setting-group">
           <label for="qualitySelect">Video Resolution &amp; Bitrate</label>
           <select id="qualitySelect">
-            <option value="high" selected>High — Native Screen / 1080p Cam (8 Mbps)</option>
-            <option value="standard">Standard — 720p (2.5 Mbps)</option>
-            <option value="low">Data Saver — 480p (1 Mbps)</option>
+            <option value="high" selected>High - Native Resolution (8 Mbps)</option>
+            <option value="medium">Medium - Scale to 720p (2.5 Mbps)</option>
+            <option value="low">Low - Scale to 480p (1 Mbps)</option>
           </select>
         </div>
         <div class="setting-group" style="margin-bottom:0;">
@@ -634,9 +634,9 @@
     });
 
     const QUALITY_PRESETS = {
-      high:     { label: 'High (Native)',     height: null, camWidth: 1920, camHeight: 1080, vBps: 8000000 },
-      standard: { label: 'Standard (720p)',   height: 720,  camWidth: 1280, camHeight: 720,  vBps: 2500000 },
-      low:      { label: 'Data Saver (480p)', height: 480,  camWidth: 854,  camHeight: 480,  vBps: 1000000 }
+      high:   { label: 'High (Native)', height: null, camWidth: 1920, camHeight: 1080, vBps: 8000000 },
+      medium: { label: 'Medium (720p)', height: 720,  camWidth: 1280, camHeight: 720,  vBps: 2500000 },
+      low:    { label: 'Low (480p)',    height: 480,  camWidth: 854,  camHeight: 480,  vBps: 1000000 }
     };
 
     const ZOOM_LEVELS = [1, 2, 4, 8, 16];
